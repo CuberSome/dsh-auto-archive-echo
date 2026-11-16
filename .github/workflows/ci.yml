@@ -23,10 +23,14 @@ jobs:
 
       # `@deepseek-ai/schemastery` is a peer dependency: the harness supplies it at runtime, so it
       # is not in `dependencies`. The tests do import it (they exercise the real `Config` schema),
-      # so CI has to install it — with `--legacy-peer-deps` because this package declares peer
-      # ranges that npm's resolver cannot satisfy without the harness present.
+      # so CI has to install it. A bare `npm install` pulls it in because npm resolves
+      # `peerDependencies` automatically — naming it explicitly alongside `--no-save` silently
+      # installs nothing ("up to date, audited 1 package"), which is how the first CI run failed.
       - name: Install the host-provided peer dependency
-        run: npm install --no-save --no-package-lock --legacy-peer-deps @deepseek-ai/schemastery@3
+        run: npm install --no-audit --no-fund
+
+      - name: Assert the peer dependency landed
+        run: node -e "import('@deepseek-ai/schemastery').then(m => console.log('schemastery ok:', typeof m.default))"
 
       - name: Test
         run: node --test "test/*.test.mjs"

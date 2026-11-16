@@ -1,6 +1,6 @@
 {
   "name": "dsh-auto-archive-echo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Idle-based automatic session archiving for DeepSeek Harness: archive sessions nobody has touched for N hours, with cooldown, dry-run, pinned/subagent protection and a persisted per-session audit trail.",
   "type": "module",
   "main": "lib/index.js",
@@ -11,6 +11,7 @@
     ".": {
       "default": "./lib/index.js"
     },
+    "./client": "./lib/client.js",
     "./package.json": "./package.json"
   },
   "bin": {
@@ -39,8 +40,25 @@
     "bundle": {
       "patch": "./cordis.patch.yml"
     },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    },
     "compatibility": {
       "dsh": ">=0.2.0-rc.1 <0.4.0-0"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": ">=3.18.1 <4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/schemastery": {
+      "optional": false
     }
   },
   "dshhub": {
@@ -52,7 +70,8 @@
       "运维"
     ],
     "surfaces": [
-      "host"
+      "host",
+      "web"
     ],
     "capabilities": {
       "requires": [

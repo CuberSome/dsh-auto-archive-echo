@@ -79,6 +79,35 @@ describe('runOnce', () => {
     assert.equal(result.skipped.notIdle, 1)
   })
 
+  it('returns a preview naming the sessions the pass would touch', async () => {
+    const host = fakeHost([
+      { id: 'first', idleHours: 300, cwd: 'D:/work/alpha' },
+      { id: 'second', idleHours: 200, cwd: 'D:/work/beta' },
+      { id: 'third', idleHours: 100, cwd: 'D:/work/gamma' },
+    ])
+    const cfg = resolveConfig({ idleHours: 72, minSessionAgeHours: 1, maxArchivesPerRun: 2 })
+    const result = await runOnce(host.ctx, cfg, silentLogger, { trigger: 'manual' })
+
+    assert.equal(result.eligible, 3)
+    assert.equal(result.archived, 2, 'the cap still limits the pass itself')
+    // The preview lists what this pass selected, oldest first, so the UI can name the victims.
+    assert.deepEqual(result.preview.map((item) => item.id), ['first', 'second'])
+    assert.deepEqual(result.preview.map((item) => item.cwd), ['D:/work/alpha', 'D:/work/beta'])
+    assert.ok(result.preview[0].idleHours >= 300, 'idle hours are measured, not guessed')
+  })
+
+  it('caps the preview list so a huge backlog cannot flood the page', async () => {
+    const sessions = []
+    for (let index = 0; index < 25; index += 1) {
+      sessions.push({ id: `s${String(index).padStart(2, '0')}`, idleHours: 500 - index })
+    }
+    const host = fakeHost(sessions)
+    const cfg = resolveConfig({ idleHours: 72, minSessionAgeHours: 1, maxArchivesPerRun: 100 })
+    const result = await runOnce(host.ctx, cfg, silentLogger)
+    assert.equal(result.preview.length, 20)
+    assert.equal(result.archived, 25)
+  })
+
   it('skips pinned and already-archived sessions', async () => {
     const host = fakeHost(
       [

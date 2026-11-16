@@ -66,6 +66,41 @@ dsh plugin add link:"$PWD/dsh-auto-archive-echo"
 
 ## 配置
 
+两种改法，二选一。
+
+### 图形界面（推荐）
+
+插件自带了配置页，有两个入口，随便点一个：
+
+> 设置 → **自动归档**
+>
+> 插件市场 → 已安装 → `dsh-auto-archive-echo` 卡片 → **配置**
+
+12 个参数都有中英双语说明、范围约束和开关控件。
+
+页面顶部的四个按钮：
+
+| 按钮 | 作用 |
+|---|---|
+| **保存** | 把本页的改动一次性写入配置补丁。改动先留在页面上，点到保存才落盘，所以半途的数字不会污染配置 |
+| **撤销** | 丢弃未保存的改动，回到当前生效值 |
+| **立即扫描一次** | 不等周期、马上跑一轮**预览**（强制 dry-run），结果显示在页面下方，同时写进日志 |
+| **立即归档** | 马上跑一轮**真归档**（强制关掉 dry-run），带二次确认。适合「平时保持仅预览，偶尔手动清一次」 |
+
+归档成功后还会多出一个 **撤销上一次归档（N）** 按钮，只在上一轮真的归档过东西时出现。点它会把那一轮收起来的会话全部恢复回列表，并顺手清掉它们的冷却记录——不然恢复出来的会话在 48 小时内没法再被归档，等于撤销半途而废。走的是 `POST /auto-archive-echo/api/undo`。
+
+数字输入框的允许范围**来自宿主下发的 schema**，不是页面自己写死的：越界时不改写你已经输入的内容，而是当场标红并告诉你区间（比如「不能大于 86400（允许范围 90–86400）」），保存按钮也不会把非法值送上去。
+
+12 个字段按 **基础 / 安全 / 高级** 三组折叠展示：日常要动的（闲置阈值、仅预览、总开关）在第一组，防止误伤的（新会话保护、冷却、上限、豁免策略、排除目录）在第二组，调周期和启动延迟的第三组。
+
+任何一轮跑完，页面还会列出**具体是哪些会话**（闲置小时数 / 工作目录 / 会话 id 前 8 位，按闲置时间从长到短，最多 20 条）。只给一个数字的话，你没法判断阈值是调对了还是调错了。
+
+写入的位置就是下面那个 `cordis.patch.yml`，所以两种方式永远指向同一份真值。保存后无需重启，下一轮扫描即用新值。
+
+配置页通过 DSH 的 `configForms` 客户端服务读写，字段校验由宿主按插件声明的 schema 完成；插件只负责画控件，不自己维护一份配置副本。手动扫描走宿主侧注册的 `POST /auto-archive-echo/api/run`（带浏览器来源围栏），因为浏览器端拿不到 `workspaceRegistry`。
+
+### 手写配置文件
+
 所有键都可选，写在 profile 的 `cordis.patch.yml` 里覆盖默认值：
 
 ```yaml
@@ -87,7 +122,7 @@ dsh plugin add link:"$PWD/dsh-auto-archive-echo"
 | `skipPinned` | `true` | 跳过置顶会话。 |
 | `skipSubagentSessions` | `true` | 跳过 `origin: 'subagent'` 的委派会话。 |
 | `dryRun` | `false` | 只记录"本来会归档哪些"，不实际归档。建议第一次开着跑一轮。 |
-| `maxArchivesPerRun` | `100` | 单轮最多归档多少个，防止第一次启用时一口气归档上千个。`0` 表示只统计不动作。 |
+| `maxArchivesPerRun` | `100` | 单轮最多归档多少个，防止第一次启用时一口气归档上千个。`0` 表示**不设上限**（你确定要一次清空时才这么用）。 |
 | `excludeCwds` | `[]` | 工作目录前缀黑名单，按路径分段匹配：`D:/work` 不会误伤 `D:/workshop`。 |
 | `logEachArchive` | `false` | 每个归档都单独打一行日志，否则只打一条汇总。 |
 
@@ -102,6 +137,38 @@ dsh plugin add link:"$PWD/dsh-auto-archive-echo"
 **归档之后。** 归档是 registry 里的一个全局集合，只影响可见性和准入（被归档的会话会命中 `ArchivedSessionGate`，不再接受新的模型步骤）。会话文件仍在磁盘上，随时可以在界面上取消归档。
 
 **状态放在哪。** 冷却表写在 `$DSH_HOME/storages/auto-archive-echo/state.json`（默认 `~/.dsh/storages/auto-archive-echo/state.json`），原子写入（临时文件 + rename）。这个文件丢了不影响功能，只会让冷却期失效。
+
+## 日志
+
+每条日志都带 `[auto-archive-echo]` 前缀，写进宿主日志文件（desktop profile 一般是 `$DSH_HOME/logs/desktop-next.log`）。一轮扫描只落一行摘要：
+
+```
+[info] [auto-archive-echo] armed: idleHours=10, interval=30m, minAge=24h, cooldown=48h, DRY RUN
+[info] [auto-archive-echo] manual scan requested from the settings page
+[info] [auto-archive-echo] scan (manual): 1325 sessions, would archive 20/1200 | cfg idle>=10h, keep>=24h, every 30m, cooldown 48h, max 20, dry-run=on | skipped: alreadyArchived=42, notIdle=1032, tooYoung=31
+```
+
+三个字段是排障的关键：
+
+| 位置 | 回答什么问题 |
+|---|---|
+| `scan (manual)` / `scan (schedule)` / `scan (event)` | 这一轮是谁触发的——点按钮、定时器，还是 `ctx.emit('auto-archive-echo/run')` |
+| `cfg idle>=10h, dry-run=on …` | **当前真正生效的**阈值。界面上保存后，这里立刻变，用来确认保存有没有落下去 |
+| `skipped: notIdle=1032 …` | 每个会话被跳过的具体原因，而不是只有"跳过了" |
+
+保存配置也会留痕——插件每轮读一次配置，一旦签名变化就打一条：
+
+```
+[info] [auto-archive-echo] configuration changed: idle>=72h, keep>=24h, ... -> idle>=10h, keep>=24h, ...
+```
+
+其余日志按严重程度分级：
+
+- `info`：启动、配置变更、扫描摘要、手动请求、单条归档（`logEachArchive: true` 时）
+- `warn`：归档失败、超时、状态写不进去、跨站请求被拒、手动扫描时宿主服务还没就绪
+- `debug`：缺服务时的短暂跳过、冷却表清理条数、405/404 之类的无效请求
+
+日志本身永远不会打断扫描：即使宿主的 logger 抛异常，插件也会吞掉继续跑。
 
 ## 命令行预览
 

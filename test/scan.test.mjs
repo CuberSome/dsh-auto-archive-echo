@@ -153,10 +153,11 @@ describe('selectCandidates', () => {
     assert.equal(result.skipped.overLimit, 3)
   })
 
-  it('treats maxArchivesPerRun=0 as a no-op pass', () => {
-    const result = selectCandidates([session('a')], emptyState(), cfg({ maxArchivesPerRun: 0 }), NOW)
-    assert.equal(result.candidates.length, 0)
-    assert.equal(result.skipped.overLimit, 1)
+  it('treats maxArchivesPerRun=0 as no ceiling', () => {
+    const entries = Array.from({ length: 4 }, (_, index) => session(`s${index}`, { idleHours: 100 + index }))
+    const result = selectCandidates(entries, emptyState(), cfg({ maxArchivesPerRun: 0 }), NOW)
+    assert.equal(result.candidates.length, 4)
+    assert.equal(result.skipped.overLimit, 0)
   })
 
   it('excludes sessions under an excluded working directory', () => {

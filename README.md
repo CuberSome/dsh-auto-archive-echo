@@ -66,6 +66,48 @@ The package ships its own `cordis.patch.yml` (declared through `dsh.bundle.patch
 
 ## Configuration
 
+Two ways in, pick one.
+
+### Settings page (recommended)
+
+The plugin ships its own configuration page. Two ways in, either works:
+
+> Settings → **Auto Archive**
+>
+> Plugin market → Installed → the `dsh-auto-archive-echo` card → **Configure**
+
+All twelve fields get a bilingual description, range validation and the right
+control for their type.
+
+Four buttons sit at the top of the page:
+
+| Button | What it does |
+|---|---|
+| **Save** | Writes the staged edits as one batch. Edits stay local until you save, so a half-typed number never reaches the config |
+| **Undo** | Drops the staged edits and shows the values currently in effect |
+| **Scan now** | Runs one pass immediately instead of waiting for the interval — always a **preview** (dry-run forced on); the summary appears on the page and in the log |
+| **Archive now** | Runs one pass that really archives (dry-run forced off), behind a confirmation. For "keep preview on normally, clean up by hand occasionally" |
+
+Once a pass has actually archived something, one more button appears — **Undo last archive (N)**. It puts every session from that pass back into the list and drops their cooldown entries; leaving the cooldown behind would mean a restored session cannot be archived again for 48 hours, which is only half an undo. It calls `POST /auto-archive-echo/api/undo`.
+
+The allowed range of every number input comes **from the schema the host hands down**, not from a copy baked into the page. Out-of-range input is not rewritten while you type: the field turns red, states the range ("must not exceed 86400 (allowed 90–86400)"), and Save refuses to send it.
+
+The twelve fields are grouped into **Basics / Safety / Advanced**: the ones you touch routinely (idle threshold, dry-run, master switch) first; the ones that prevent collateral damage (minimum age, cooldown, per-pass ceiling, exemptions, excluded directories) second; interval and startup delay last.
+
+Every pass also lists **which sessions** it would touch — idle hours, working directory, and the first eight characters of the session id, oldest first, capped at 20 rows. A bare count leaves you unable to tell a correct threshold from a catastrophic one.
+
+They are written to the same `cordis.patch.yml` shown below, so both routes
+always address one source of truth. Saving needs no restart — the next scan uses
+the new values.
+
+The page reads and writes through the host's `configForms` client service, which
+performs validation from the schema the plugin declares. The plugin only draws
+widgets; it never keeps a second copy of the configuration. A manual scan goes
+through `POST /auto-archive-echo/api/run`, a fenced host route, because the
+browser side has no access to `workspaceRegistry`.
+
+### Hand-written config
+
 Every key is optional. Override defaults in your profile's `cordis.patch.yml`:
 
 ```yaml
@@ -87,7 +129,7 @@ Every key is optional. Override defaults in your profile's `cordis.patch.yml`:
 | `skipPinned` | `true` | Skip pinned sessions. |
 | `skipSubagentSessions` | `true` | Skip delegated (`origin: 'subagent'`) sessions. |
 | `dryRun` | `false` | Log what would be archived without archiving. Worth one pass before enabling for real. |
-| `maxArchivesPerRun` | `100` | Cap per pass, so the first run cannot archive a thousand sessions at once. `0` measures without acting. |
+| `maxArchivesPerRun` | `100` | Cap per pass, so the first run cannot archive a thousand sessions at once. `0` means **no ceiling** — only use it when you really do want the whole backlog gone in one pass. |
 | `excludeCwds` | `[]` | Working-directory prefix denylist, matched segment-wise: `D:/work` never excludes `D:/workshop`. |
 | `logEachArchive` | `false` | One log line per archived session instead of a single summary line. |
 
@@ -102,6 +144,40 @@ A bad configuration is never silently ignored: unknown keys, wrong types and out
 **After archiving.** The archive is a registry-global set that affects visibility and admission only: an archived session hits `ArchivedSessionGate` and refuses new model steps. Its files stay on disk and it can be unarchived from the UI at any time.
 
 **State.** The cooldown table lives at `$DSH_HOME/storages/auto-archive-echo/state.json` (default `~/.dsh/storages/auto-archive-echo/state.json`) and is written atomically (temp file + rename). Losing it only loses the cooldown, never correctness.
+
+## Logging
+
+Every line is prefixed with `[auto-archive-echo]` and goes to the host log file (for a desktop
+profile that is usually `$DSH_HOME/logs/desktop-next.log`). One pass produces one summary line:
+
+```
+[info] [auto-archive-echo] armed: idleHours=10, interval=30m, minAge=24h, cooldown=48h, DRY RUN
+[info] [auto-archive-echo] manual scan requested from the settings page
+[info] [auto-archive-echo] scan (manual): 1325 sessions, would archive 20/1200 | cfg idle>=10h, keep>=24h, every 30m, cooldown 48h, max 20, dry-run=on | skipped: alreadyArchived=42, notIdle=1032, tooYoung=31
+```
+
+Three parts of that line are what you debug with:
+
+| Part | Question it answers |
+|---|---|
+| `scan (manual)` / `scan (schedule)` / `scan (event)` | Who started this pass — the button, the timer, or `ctx.emit('auto-archive-echo/run')` |
+| `cfg idle>=10h, dry-run=on …` | The thresholds **actually in force**. Save on the settings page and this changes on the next pass — that is how you confirm a save landed |
+| `skipped: notIdle=1032 …` | Why each session was left alone, instead of a bare "skipped some" |
+
+Saving settings leaves a trace too — the plugin re-reads its configuration every pass and logs a
+line whenever the resolved signature moves:
+
+```
+[info] [auto-archive-echo] configuration changed: idle>=72h, keep>=24h, ... -> idle>=10h, keep>=24h, ...
+```
+
+The rest is graded by severity:
+
+- `info` — startup, config changes, scan summaries, manual requests, per-session archives when `logEachArchive: true`
+- `warn` — archive failures, listing timeouts, state that would not persist, cross-site requests fenced off, a manual pass that found the host services not ready
+- `debug` — short-lived "services not ready yet" skips, cooldown pruning counts, invalid requests (405/404)
+
+Logging can never break a scan: if the host logger throws, the plugin swallows it and keeps going.
 
 ## CLI preview
 

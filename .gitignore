@@ -5,5 +5,7 @@ Thumbs.db
 coverage/
 .nyc_output/
 *.tmp
+# `npm pack` output: rebuilt for every release, never committed.
+*.tgz
 .vscode/
 .idea/

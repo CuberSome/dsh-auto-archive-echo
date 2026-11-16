@@ -13,7 +13,7 @@ let dir
 let previousDshHome
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-auto-archive-run-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-auto-archive-echo-run-'))
   previousDshHome = process.env.DSH_HOME
   process.env.DSH_HOME = dir
 })
@@ -249,7 +249,7 @@ describe('apply', () => {
     }
     apply(host.ctx, { startupDelaySeconds: 60 })
     assert.equal(typeof handlers.get('dispose'), 'function')
-    assert.equal(typeof handlers.get('auto-archive/run'), 'function')
+    assert.equal(typeof handlers.get('auto-archive-echo/run'), 'function')
     handlers.get('dispose')()
   })
 

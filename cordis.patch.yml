@@ -1,14 +1,14 @@
 # ============================================================================
-# dsh-auto-archive — DSH bundle patch
+# dsh-auto-archive-echo — DSH bundle patch
 # ============================================================================
 # This is the plugin's "mount declaration". DSH applies each bundle layer's
 # patch on startup, so installing the package is enough — no manual edit of the
 # profile's cordis.patch.yml is required.
 #
 # Install:
-#   dsh plugin add dsh-auto-archive
+#   dsh plugin add dsh-auto-archive-echo
 # or install a local checkout:
-#   dsh plugin add link:/absolute/path/to/dsh-auto-archive
+#   dsh plugin add link:/absolute/path/to/dsh-auto-archive-echo
 #
 # The `insert` entry mounts this module into the host plugin tree. The `config`
 # block below is the plugin's default configuration; override any key from your
@@ -16,8 +16,8 @@
 # ============================================================================
 
 - insert:
-    - id: dsh-auto-archive
-      name: dsh-auto-archive
+    - id: dsh-auto-archive-echo
+      name: dsh-auto-archive-echo
       config:
         enabled: true
         # Archive a session once nothing has touched it for this many hours.

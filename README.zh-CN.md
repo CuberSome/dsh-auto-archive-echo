@@ -1,4 +1,4 @@
-# dsh-auto-archive
+# dsh-auto-archive-echo
 
 > 按闲置时间自动归档 DeepSeek Harness 会话。默认三天没动静就收起来，绝不删除、绝不掐断正在跑的对话。
 >
@@ -12,10 +12,10 @@ DeepSeek Harness 只提供**手动**归档：把鼠标移到侧边栏某个会�
 
 会话一多这件事就变成体力活。本机实测：`~/.dsh/sessions` 下 **1325 个会话、429.8 MB**，其中 **1200 个（91%）已经 72 小时以上没有任何活动**——全部靠在侧边栏里一个个点，没人会去点。
 
-`dsh-auto-archive` 把这件事交给插件：定期扫一遍，把闲置够久的会话归档掉，把你还想留着的一律放过。
+`dsh-auto-archive-echo` 把这件事交给插件：定期扫一遍，把闲置够久的会话归档掉，把你还想留着的一律放过。
 
 ```console
-$ dsh-auto-archive --idle-hours 72
+$ dsh-auto-archive-echo --idle-hours 72
 session storage : C:\Users\me\.dsh\sessions
 artifacts       : 1325 (429.8 MB on disk)
 idle over 72h   : 1200 (91%)
@@ -46,20 +46,20 @@ oldest 6 idle sessions:
 
 ### 从插件市场
 
-在 DSH 的插件市场里搜索 `dsh-auto-archive`，点安装，重启。
+在 DSH 的插件市场里搜索 `dsh-auto-archive-echo`，点安装，重启。
 
 ### 从 npm
 
 ```bash
-dsh plugin add dsh-auto-archive              # 默认 profile
-dsh plugin --profile desktop add dsh-auto-archive
+dsh plugin add dsh-auto-archive-echo              # 默认 profile
+dsh plugin --profile desktop add dsh-auto-archive-echo
 ```
 
 ### 本地开发
 
 ```bash
-git clone <你的仓库地址> dsh-auto-archive
-dsh plugin add link:"$PWD/dsh-auto-archive"
+git clone <你的仓库地址> dsh-auto-archive-echo
+dsh plugin add link:"$PWD/dsh-auto-archive-echo"
 ```
 
 包内自带 `cordis.patch.yml`（通过 `package.json` 的 `dsh.bundle.patch` 声明），安装即挂载，不需要手工编辑 profile 的 patch 文件。改完配置或代码后需要重启 DSH 才生效。
@@ -69,8 +69,8 @@ dsh plugin add link:"$PWD/dsh-auto-archive"
 所有键都可选，写在 profile 的 `cordis.patch.yml` 里覆盖默认值：
 
 ```yaml
-- id: dsh-auto-archive
-  name: dsh-auto-archive
+- id: dsh-auto-archive-echo
+  name: dsh-auto-archive-echo
   config:
     idleHours: 72
     dryRun: true
@@ -101,17 +101,17 @@ dsh plugin add link:"$PWD/dsh-auto-archive"
 
 **归档之后。** 归档是 registry 里的一个全局集合，只影响可见性和准入（被归档的会话会命中 `ArchivedSessionGate`，不再接受新的模型步骤）。会话文件仍在磁盘上，随时可以在界面上取消归档。
 
-**状态放在哪。** 冷却表写在 `$DSH_HOME/storages/auto-archive/state.json`（默认 `~/.dsh/storages/auto-archive/state.json`），原子写入（临时文件 + rename）。这个文件丢了不影响功能，只会让冷却期失效。
+**状态放在哪。** 冷却表写在 `$DSH_HOME/storages/auto-archive-echo/state.json`（默认 `~/.dsh/storages/auto-archive-echo/state.json`），原子写入（临时文件 + rename）。这个文件丢了不影响功能，只会让冷却期失效。
 
 ## 命令行预览
 
 包内带一个只读的 CLI，装插件之前先看清会发生什么：
 
 ```bash
-dsh-auto-archive                       # 默认 72 小时阈值
-dsh-auto-archive --idle-hours 24        # 换个阈值试试
-dsh-auto-archive --top 20 --json        # 机器可读
-dsh-auto-archive --dsh-home /path/.dsh  # 指定 DSH 目录
+dsh-auto-archive-echo                       # 默认 72 小时阈值
+dsh-auto-archive-echo --idle-hours 24        # 换个阈值试试
+dsh-auto-archive-echo --top 20 --json        # 机器可读
+dsh-auto-archive-echo --dsh-home /path/.dsh  # 指定 DSH 目录
 ```
 
 CLI 只读文件元数据，不解析会话内容，不修改、不移动、不删除任何文件。它看不到置顶状态和归档集合，所以真实归档数通常比它报的少一点。
@@ -131,14 +131,14 @@ CLI 只读文件元数据，不解析会话内容，不修改、不移动、不�
 先把 `dryRun` 设成 `true` 跑一轮，看日志里"would archive"的数量和 id 是否合理，再关掉 `dryRun`。同时把 `maxArchivesPerRun` 留在 100 以下。
 
 **日志在哪里？**
-走 DSH 的 host 日志，前缀是 `[auto-archive]`，每轮一条汇总：
+走 DSH 的 host 日志，前缀是 `[auto-archive-echo]`，每轮一条汇总：
 
 ```
-[auto-archive] scan: 1325 sessions, archived 100/1200 | skipped: notIdle=125, pinned=3
+[auto-archive-echo] scan: 1325 sessions, archived 100/1200 | skipped: notIdle=125, pinned=3
 ```
 
 **怎么立刻触发一次？**
-别的插件或控制台里 `ctx.emit('auto-archive/run')` 即可。
+别的插件或控制台里 `ctx.emit('auto-archive-echo/run')` 即可。
 
 ## 兼容性
 

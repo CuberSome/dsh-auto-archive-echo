@@ -24,8 +24,8 @@ First release.
 - Configuration validated at load time: unknown keys, wrong types and
   out-of-range values throw with the allowed keys and ranges.
 - Cooldown table persisted atomically to
-  `$DSH_HOME/storages/auto-archive/state.json`.
-- Read-only `dsh-auto-archive` CLI that previews how many stored sessions are
+  `$DSH_HOME/storages/auto-archive-echo/state.json`.
+- Read-only `dsh-auto-archive-echo` CLI that previews how many stored sessions are
   idle at a given threshold, with `--json` output.
-- `ctx.emit('auto-archive/run')` for a manual out-of-band pass.
+- `ctx.emit('auto-archive-echo/run')` for a manual out-of-band pass.
 - 52 unit and integration tests on `node:test` with no external dependency.

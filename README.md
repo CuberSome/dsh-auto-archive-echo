@@ -1,4 +1,4 @@
-# dsh-auto-archive
+# dsh-auto-archive-echo
 
 > Idle-based automatic session archiving for DeepSeek Harness. Three days without a touch and a session gets tucked away — never deleted, never interrupting a running turn.
 >
@@ -12,10 +12,10 @@ DeepSeek Harness only archives sessions **manually**: hover a session row in the
 
 Measured on a real machine: **1,325 sessions, 429.8 MB** under `~/.dsh/sessions`, of which **1,200 (91%) had seen no activity for over 72 hours**. Nobody is going to click through those one by one.
 
-`dsh-auto-archive` does it on a schedule: scan stored sessions, archive the ones that have gone quiet long enough, leave everything else alone.
+`dsh-auto-archive-echo` does it on a schedule: scan stored sessions, archive the ones that have gone quiet long enough, leave everything else alone.
 
 ```console
-$ dsh-auto-archive --idle-hours 72
+$ dsh-auto-archive-echo --idle-hours 72
 session storage : C:\Users\me\.dsh\sessions
 artifacts       : 1325 (429.8 MB on disk)
 idle over 72h   : 1200 (91%)
@@ -46,20 +46,20 @@ oldest 6 idle sessions:
 
 ### From the plugin market
 
-Search `dsh-auto-archive` in the DSH plugin market, install, restart.
+Search `dsh-auto-archive-echo` in the DSH plugin market, install, restart.
 
 ### From npm
 
 ```bash
-dsh plugin add dsh-auto-archive              # default profile
-dsh plugin --profile desktop add dsh-auto-archive
+dsh plugin add dsh-auto-archive-echo              # default profile
+dsh plugin --profile desktop add dsh-auto-archive-echo
 ```
 
 ### From a local checkout
 
 ```bash
-git clone <your-repo> dsh-auto-archive
-dsh plugin add link:"$PWD/dsh-auto-archive"
+git clone <your-repo> dsh-auto-archive-echo
+dsh plugin add link:"$PWD/dsh-auto-archive-echo"
 ```
 
 The package ships its own `cordis.patch.yml` (declared through `dsh.bundle.patch` in `package.json`), so installing is enough — no manual edit of the profile patch file. Configuration and code changes take effect after restarting DSH.
@@ -69,8 +69,8 @@ The package ships its own `cordis.patch.yml` (declared through `dsh.bundle.patch
 Every key is optional. Override defaults in your profile's `cordis.patch.yml`:
 
 ```yaml
-- id: dsh-auto-archive
-  name: dsh-auto-archive
+- id: dsh-auto-archive-echo
+  name: dsh-auto-archive-echo
   config:
     idleHours: 72
     dryRun: true
@@ -83,7 +83,7 @@ Every key is optional. Override defaults in your profile's `cordis.patch.yml`:
 | `checkIntervalMinutes` | `30` | Scan period in minutes. |
 | `startupDelaySeconds` | `90` | Delay before the first pass, to stay out of the harness's own startup IO. |
 | `minSessionAgeHours` | `24` | A session must be at least this old. Set it above `idleHours` to give new sessions a protection window. |
-| `rearchiveCooldownHours` | `48` | After this plugin archives a session, it will not auto-archive it again for this long. **This is what stops a session you reopened from being archived right back.** |
+| `rearchiveCooldownHours` | `48` | After this plugin archives a session, it will not auto-archive-echo it again for this long. **This is what stops a session you reopened from being archived right back.** |
 | `skipPinned` | `true` | Skip pinned sessions. |
 | `skipSubagentSessions` | `true` | Skip delegated (`origin: 'subagent'`) sessions. |
 | `dryRun` | `false` | Log what would be archived without archiving. Worth one pass before enabling for real. |
@@ -101,17 +101,17 @@ A bad configuration is never silently ignored: unknown keys, wrong types and out
 
 **After archiving.** The archive is a registry-global set that affects visibility and admission only: an archived session hits `ArchivedSessionGate` and refuses new model steps. Its files stay on disk and it can be unarchived from the UI at any time.
 
-**State.** The cooldown table lives at `$DSH_HOME/storages/auto-archive/state.json` (default `~/.dsh/storages/auto-archive/state.json`) and is written atomically (temp file + rename). Losing it only loses the cooldown, never correctness.
+**State.** The cooldown table lives at `$DSH_HOME/storages/auto-archive-echo/state.json` (default `~/.dsh/storages/auto-archive-echo/state.json`) and is written atomically (temp file + rename). Losing it only loses the cooldown, never correctness.
 
 ## CLI preview
 
 The package ships a read-only CLI so you can see what would happen before turning anything on:
 
 ```bash
-dsh-auto-archive                       # default 72h threshold
-dsh-auto-archive --idle-hours 24        # try another threshold
-dsh-auto-archive --top 20 --json        # machine readable
-dsh-auto-archive --dsh-home /path/.dsh  # explicit DSH home
+dsh-auto-archive-echo                       # default 72h threshold
+dsh-auto-archive-echo --idle-hours 24        # try another threshold
+dsh-auto-archive-echo --top 20 --json        # machine readable
+dsh-auto-archive-echo --dsh-home /path/.dsh  # explicit DSH home
 ```
 
 It reads file metadata only — no session content is parsed and nothing is modified, moved or deleted. It cannot see pin state or the archive set, so the real plugin usually archives slightly fewer sessions than it reports.
@@ -131,14 +131,14 @@ No. Archived sessions are protected by `rearchiveCooldownHours` (48 hours by def
 Run one pass with `dryRun: true`, check that the "would archive" ids look sane, then turn `dryRun` off. Keep `maxArchivesPerRun` at or below 100.
 
 **Where are the logs?**
-In the host log, prefixed with `[auto-archive]`, one summary line per pass:
+In the host log, prefixed with `[auto-archive-echo]`, one summary line per pass:
 
 ```
-[auto-archive] scan: 1325 sessions, archived 100/1200 | skipped: notIdle=125, pinned=3
+[auto-archive-echo] scan: 1325 sessions, archived 100/1200 | skipped: notIdle=125, pinned=3
 ```
 
 **How do I trigger a pass immediately?**
-`ctx.emit('auto-archive/run')` from another plugin or a console.
+`ctx.emit('auto-archive-echo/run')` from another plugin or a console.
 
 ## Compatibility
 

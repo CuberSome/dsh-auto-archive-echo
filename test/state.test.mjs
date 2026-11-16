@@ -10,7 +10,7 @@ const HOUR = 36e5
 let dir
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-auto-archive-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-auto-archive-echo-'))
 })
 
 afterEach(() => {
@@ -81,7 +81,7 @@ describe('paths', () => {
     try {
       process.env.DSH_HOME = dir
       assert.equal(resolveDshHome(), dir)
-      assert.equal(stateFilePath(), path.join(dir, 'storages', 'auto-archive', 'state.json'))
+      assert.equal(stateFilePath(), path.join(dir, 'storages', 'auto-archive-echo', 'state.json'))
       delete process.env.DSH_HOME
       assert.equal(resolveDshHome(), path.join(os.homedir(), '.dsh'))
     } finally {

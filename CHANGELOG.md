@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] — 2026-11-16
+### Fixed
+
+- **The settings panel rendered blank in 0.2.0.** The client half declared
+  `inject: ['slots']` only and tried to guard the `configForms` read at runtime.
+  That cannot work: a cordis client `Context` throws from the property getter
+  itself (`cannot get property "configForms" without inject`), so the throw
+  happens before any `try` around `forms.get()` can run. Both mount points
+  crashed and the content area went empty while the sidebar entry stayed. The
+  service is now declared in `inject` — which is what makes the guard reachable —
+  and the property read itself sits inside the `try`.
+- A test now pins this down by mounting the panel against a `configForms`
+  getter that throws, asserting the page degrades to the offline notice instead
+  of crashing the slot entry.
+
 ## [0.2.0] — 2026-11-16
 ### Added
 

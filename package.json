@@ -1,6 +1,6 @@
 {
   "name": "dsh-auto-archive-echo",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Idle-based automatic session archiving for DeepSeek Harness: archive sessions nobody has touched for N hours, with cooldown, dry-run, pinned/subagent protection and a persisted per-session audit trail.",
   "type": "module",
   "main": "lib/index.js",

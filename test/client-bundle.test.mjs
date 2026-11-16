@@ -57,9 +57,9 @@ assert.equal(sandbox.__loadedId, 'dsh-auto-archive-echo', 'loader id must match 
 const mod = sandbox.__loaded
 assert.ok(mod, 'factory must return module.exports')
 // Spread first: the module runs in its own vm realm, so its Array prototype differs from ours.
-// `configForms` is read at runtime, not declared: a harness that lacks that service must still
-// mount this page and show a notice, instead of dropping the whole client half.
-assert.deepEqual([...mod.inject], ['slots'], 'client must inject slots only')
+// `configForms` must be declared: an undeclared cordis service throws from the property getter,
+// so a "runtime guard" around the read can never run. See the throwing-getter case below.
+assert.deepEqual([...mod.inject], ['slots', 'configForms'], 'client must inject slots and configForms')
 assert.match(source, /configForms/, 'client must still read the configuration controller at runtime')
 assert.equal(typeof mod.apply, 'function', 'client must export apply')
 
@@ -169,5 +169,23 @@ assert.match(boundsProblem(probe, 0), /1/)
 assert.match(boundsProblem(probe, 1.5), /整数|integer/)
 assert.equal(boundsProblem(probe, 5), '')
 assert.equal(boundsProblem({ ...probe, type: 'boolean' }, true), '')
+
+// A host that did not inject `configForms` makes the property read itself throw — cordis refuses
+// the access rather than returning undefined. Guarding only `forms.get(...)` therefore leaves the
+// throw uncaught and blanks the whole settings panel, which is exactly the crash this pins down.
+const throwingCtx = { slots: { inject: (_name, cb) => cb(), register: () => () => {} } }
+Object.defineProperty(throwingCtx, 'configForms', {
+  get() {
+    throw new Error('cannot get property "configForms" without inject')
+  },
+})
+
+mod.apply(throwingCtx)
+const doomed = registrations.filter((entry) => entry.kind === 'register' && entry.name === 'settings.section').pop()
+assert.ok(doomed, 'the second mount must still register settings.section')
+assert.doesNotThrow(
+  () => doomed.component({ ctx: throwingCtx }),
+  'a throwing service getter must degrade to the offline notice, not crash the panel',
+)
 
 console.log('result        : OK — both mount points registered')

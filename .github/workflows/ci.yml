@@ -32,8 +32,11 @@ jobs:
       - name: Assert the peer dependency landed
         run: node -e "import('@deepseek-ai/schemastery').then(m => console.log('schemastery ok:', typeof m.default))"
 
+      # No glob argument: Node 20 does not expand `test/*.test.mjs` itself (that arrived in 21), and
+      # bash only expands it when the pattern is unquoted. A bare `node --test` discovers
+      # `test/**/*.test.mjs` on every supported version, which is also what `npm test` runs.
       - name: Test
-        run: node --test "test/*.test.mjs"
+        run: node --test
 
       - name: Check every shipped file parses
         run: |

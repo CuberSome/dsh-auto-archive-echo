@@ -1,0 +1,44 @@
+# ============================================================================
+# dsh-auto-archive — DSH bundle patch
+# ============================================================================
+# This is the plugin's "mount declaration". DSH applies each bundle layer's
+# patch on startup, so installing the package is enough — no manual edit of the
+# profile's cordis.patch.yml is required.
+#
+# Install:
+#   dsh plugin add dsh-auto-archive
+# or install a local checkout:
+#   dsh plugin add link:/absolute/path/to/dsh-auto-archive
+#
+# The `insert` entry mounts this module into the host plugin tree. The `config`
+# block below is the plugin's default configuration; override any key from your
+# own profile patch layer.
+# ============================================================================
+
+- insert:
+    - id: dsh-auto-archive
+      name: dsh-auto-archive
+      config:
+        enabled: true
+        # Archive a session once nothing has touched it for this many hours.
+        idleHours: 72
+        # How often to scan for idle sessions.
+        checkIntervalMinutes: 30
+        # Wait this long after startup before the first scan.
+        startupDelaySeconds: 90
+        # Never archive a session younger than this.
+        minSessionAgeHours: 24
+        # Never re-archive a session that was auto-archived less than this
+        # long ago (protects sessions the user just reopened).
+        rearchiveCooldownHours: 48
+        # Keep pinned and subagent sessions untouched.
+        skipPinned: true
+        skipSubagentSessions: true
+        # Log what would happen without archiving anything.
+        dryRun: false
+        # Safety valve: at most this many archives per scan.
+        maxArchivesPerRun: 100
+        # Skip sessions whose working directory starts with any of these.
+        excludeCwds: []
+        # Log one line per archived session instead of one summary line.
+        logEachArchive: false

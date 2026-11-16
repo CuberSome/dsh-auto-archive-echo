@@ -1,0 +1,95 @@
+{
+  "name": "dsh-auto-archive",
+  "version": "0.1.0",
+  "description": "Idle-based automatic session archiving for DeepSeek Harness: archive sessions nobody has touched for N hours, with cooldown, dry-run, pinned/subagent protection and a persisted per-session audit trail.",
+  "type": "module",
+  "main": "lib/index.js",
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "dsh-auto-archive": "./lib/cli.js"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "README.md",
+    "README.zh-CN.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "archive",
+    "auto-archive",
+    "session",
+    "cleanup",
+    "idle"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "compatibility": {
+      "dsh": ">=0.2.0-rc.1 <0.4.0-0"
+    }
+  },
+  "dshhub": {
+    "schemaVersion": 1,
+    "displayName": "Auto Archive",
+    "summary": "按闲置时间自动归档会话：可配置闲置阈值、扫描周期、置顶/子代理豁免、冷却期与 dry-run 预览。",
+    "categories": [
+      "会话管理",
+      "运维"
+    ],
+    "surfaces": [
+      "host"
+    ],
+    "capabilities": {
+      "requires": [
+        "service:workspaceRegistry",
+        "service:sessionPersistence"
+      ]
+    },
+    "compatibility": {
+      "dsh": ">=0.2.0-rc.1 <0.4.0-0",
+      "node": ">=20"
+    },
+    "permissions": {
+      "filesystem": [
+        "$DSH_HOME/storages/auto-archive/**"
+      ]
+    }
+  },
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.0-rc.1 <0.4.0-0"
+  },
+  "os": [
+    "darwin",
+    "linux",
+    "win32"
+  ],
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "preview": "node lib/cli.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CuberSome/dsh-auto-archive.git"
+  },
+  "bugs": {
+    "url": "https://github.com/CuberSome/dsh-auto-archive/issues"
+  },
+  "homepage": "https://github.com/CuberSome/dsh-auto-archive#readme",
+  "license": "MIT"
+}

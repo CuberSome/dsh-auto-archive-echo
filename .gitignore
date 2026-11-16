@@ -1,0 +1,9 @@
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+coverage/
+.nyc_output/
+*.tmp
+.vscode/
+.idea/

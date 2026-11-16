@@ -85,11 +85,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/CuberSome/dsh-auto-archive.git"
+    "url": "git+https://github.com/CuberSome/dsh-auto-archive-echo.git"
   },
   "bugs": {
-    "url": "https://github.com/CuberSome/dsh-auto-archive/issues"
+    "url": "https://github.com/CuberSome/dsh-auto-archive-echo/issues"
   },
-  "homepage": "https://github.com/CuberSome/dsh-auto-archive#readme",
+  "homepage": "https://github.com/CuberSome/dsh-auto-archive-echo#readme",
   "license": "MIT"
 }

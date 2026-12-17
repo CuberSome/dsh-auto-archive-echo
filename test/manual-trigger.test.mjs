@@ -48,7 +48,7 @@ function makeResponse() {
 /**
  * Mount the plugin against a stub host and capture the registered route.
  *
- * @param {{ snapshotCount?: number, requestRejection?: (req: object) => unknown, omitConnection?: boolean }} [options]
+ * @param {{ snapshotCount?: number, requestRejection?: (req: object) => unknown, admit?: (req: object) => unknown, omitConnection?: boolean }} [options]
  */
 function mount(options = {}) {
   const routes = []
@@ -74,7 +74,9 @@ function mount(options = {}) {
     },
     connection: options.omitConnection
       ? undefined
-      : { requestRejection: options.requestRejection ?? (() => undefined) },
+      : (options.admit
+        ? { admit: options.admit }
+        : { requestRejection: options.requestRejection ?? (() => undefined) }),
     sessionPersistence: {
       async list() {
         return []
@@ -94,9 +96,9 @@ function mount(options = {}) {
   return { routes, archives, logs, ctx }
 }
 
-async function call(route, method, path, body, headers) {
+async function call(route, method, path, body, headers, peer) {
   const res = makeResponse()
-  await route.handler(makeRequest(method, path, body, headers), res)
+  await route.handler(makeRequest(method, path, body, headers), res, peer)
   return res
 }
 
@@ -138,6 +140,59 @@ test('rejects a non-POST run', async () => {
 
 test('rejects a request the host admission layer fences off', async () => {
   const { routes } = mount({ requestRejection: () => ({ code: 'cross-site' }) })
+  const res = await call(routes[0], 'POST', '/auto-archive-echo/api/run', '{}')
+  assert.equal(res.statusCode, 403)
+  assert.equal(res.json().ok, false)
+})
+
+test('passes when hosts answer admit() with a peer instead of requestRejection', async () => {
+  const calls = []
+  const { routes } = mount({
+    admit: (req) => {
+      calls.push(req)
+      return { peer: { id: 'browser' } }
+    },
+  })
+  const res = await call(routes[0], 'POST', '/auto-archive-echo/api/run', '{}')
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.json().ok, true)
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].method, 'POST')
+  assert.match(calls[0].url, /^http:\/\/localhost\/auto-archive-echo\/api\/run$/)
+})
+
+test('accepts the host-admitted peer without repeating connection.admit()', async () => {
+  let admitCalls = 0
+  const { routes } = mount({
+    admit: () => {
+      admitCalls += 1
+      throw new Error('cannot get property "connection.authentication" without inject')
+    },
+  })
+  const peer = { principal: { kind: 'owner' } }
+
+  const last = await call(routes[0], 'GET', '/auto-archive-echo/api/last', undefined, undefined, peer)
+  assert.equal(last.statusCode, 200, 'GET /last must not invoke the duplicate admission path')
+
+  const run = await call(routes[0], 'POST', '/auto-archive-echo/api/run', '{}', undefined, peer)
+  assert.equal(run.statusCode, 200)
+  assert.equal(run.json().ok, true)
+  assert.equal(admitCalls, 0)
+})
+
+test('rejects a request without a host peer when connection.admit() throws', async () => {
+  const { routes } = mount({
+    admit: () => {
+      throw new Error('cannot get property "connection.authentication" without inject')
+    },
+  })
+  const res = await call(routes[0], 'POST', '/auto-archive-echo/api/run', '{}')
+  assert.equal(res.statusCode, 403)
+  assert.equal(res.json().ok, false)
+})
+
+test('rejects when hosts answer admit() with a rejection status', async () => {
+  const { routes } = mount({ admit: () => ({ rejection: 403 }) })
   const res = await call(routes[0], 'POST', '/auto-archive-echo/api/run', '{}')
   assert.equal(res.statusCode, 403)
   assert.equal(res.json().ok, false)
@@ -267,4 +322,3 @@ test('the run summary carries the per-run ceiling the UI needs to explain over-l
   assert.equal(payload.result.limit, 100, 'defaults to the configured per-run ceiling')
   assert.equal(typeof payload.result.eligible, 'number')
 })
-

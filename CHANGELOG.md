@@ -4,6 +4,25 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Fixed
+
+- **Manual trigger returned 403 on hosts that replaced `connection.requestRejection` with `connection.admit`**
+  (DSH 0.2.3+). The fence only knew the old gate and failed closed when
+  `requestRejection` was absent, so `GET /last` answered 403 and the settings
+  page showed its "host side not responding / route not registered" banner even
+  though the route was registered and scheduled scans kept running. The fence
+  now falls back to `admit({ method, headers, socket, url })` and accepts a
+  `{ peer }` answer while still rejecting `{ rejection: status }`.
+- **Manual trigger still returned 403 on DSH 0.3.0-rc.3.** The host now
+  authenticates registered routes itself and passes the admitted `peer` to the
+  handler. The plugin called `connection.admit()` again, which resolves the
+  associated `connection.authentication` service under the plugin context and
+  trips Cordis's access guard because that service is not injected there; the
+  fail-closed fence converted the exception into 403. The handler now accepts
+  the host-admitted peer without repeating admission, and keeps the fallback
+  fence for hosts that do not pass one.
+
 ## [0.2.1] — 2026-11-16
 ### Fixed
 
